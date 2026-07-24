@@ -1,15 +1,29 @@
-# Regal753
+# Regal753 / Regalo
 
-Public software experiments and operating tools for media workflows, creator support, and personal productivity.
+Public software and source-visible experiments for music publishing, creator
+support, education, and personal productivity.
 
-## Public projects
+## Live products
 
-- [Website](https://github.com/Regal753/Website) — Regalo's public service website.
-- [workout-pages-supabase-app](https://github.com/Regal753/workout-pages-supabase-app) — a GitHub Pages and Supabase workout logger.
-- [letoa-lp-mvp](https://github.com/Regal753/letoa-lp-mvp) — a static landing-page MVP.
-- [discord-comment-bot](https://github.com/Regal753/discord-comment-bot) — a bounded Japanese comment-draft bot under public review.
+- [Regalo](https://www.regalocom.net/) —
+  music publishing, SNS operations, and AI marketing services.
+- [宅建バトル](https://regal753.github.io/takken-battle/) —
+  a browser-local game for studying 100 real-estate licensing questions.
+- [DOPA QUEST β](https://regal753.github.io/dopagaki-quest/) —
+  a registration-free, browser-local RPG task manager.
 
-Public repositories may be prototypes or review candidates rather than supported products. Check each repository's README, license status, and open issues before reuse.
+## Source-visible projects
+
+- [discord-comment-bot](https://github.com/Regal753/discord-comment-bot) —
+  a bounded Japanese comment-draft bot under public review.
+- [workout-pages-supabase-app](https://regal753.github.io/workout-pages-supabase-app/) —
+  a GitHub Pages and Supabase workout logger.
+- [letoa-lp-mvp](https://github.com/Regal753/letoa-lp-mvp) —
+  a static landing-page MVP.
+
+Public repositories may be prototypes or review candidates rather than
+supported products. Check each repository's README, deployment status, and
+license before relying on or reusing it.
 
 ## Working in public
 

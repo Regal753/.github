@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - "codex/**"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate community-health surface
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s profile/README.md
+          test -s SECURITY.md
+          test -s CONTRIBUTING.md
+          test -s PULL_REQUEST_TEMPLATE.md
+          test -s .github/ISSUE_TEMPLATE/bug.yml
+          test -s .github/ISSUE_TEMPLATE/proposal.yml
+          grep -Fq "https://www.regalocom.net/" profile/README.md
+          grep -Fq "https://regal753.github.io/takken-battle/" profile/README.md
+          grep -Fq "https://regal753.github.io/dopagaki-quest/" profile/README.md
+          grep -Fq 'No license is implied' profile/README.md
