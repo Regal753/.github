@@ -1,0 +1,92 @@
+name: Reusable Pages smoke test
+
+on:
+  workflow_call:
+    inputs:
+      site_url:
+        description: HTTPS URL of the published site
+        required: true
+        type: string
+      expected_text:
+        description: Optional literal text that must appear on the landing page
+        required: false
+        default: ""
+        type: string
+      additional_urls:
+        description: Optional newline-delimited HTTPS URLs that must return 2xx
+        required: false
+        default: ""
+        type: string
+
+permissions: {}
+
+jobs:
+  smoke:
+    name: Published-site smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check published URLs
+        shell: bash
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+          EXPECTED_TEXT: ${{ inputs.expected_text }}
+          ADDITIONAL_URLS: ${{ inputs.additional_urls }}
+        run: |
+          set -euo pipefail
+
+          require_https() {
+            case "$1" in
+              https://*) ;;
+              *)
+                echo "::error::Only HTTPS URLs are accepted: $1"
+                return 1
+                ;;
+            esac
+          }
+
+          check_url() {
+            local url="$1"
+            local output="${2:-/dev/null}"
+            local status
+            require_https "$url"
+            status="$(
+              curl \
+                --silent \
+                --show-error \
+                --location \
+                --retry 5 \
+                --retry-delay 5 \
+                --retry-all-errors \
+                --connect-timeout 10 \
+                --max-time 30 \
+                --output "$output" \
+                --write-out "%{http_code}" \
+                "$url"
+            )"
+            case "$status" in
+              2??) echo "PASS $status $url" ;;
+              *)
+                echo "::error::Expected 2xx but received $status from $url"
+                return 1
+                ;;
+            esac
+          }
+
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          check_url "$SITE_URL" "$body"
+
+          if [[ -n "$EXPECTED_TEXT" ]]; then
+            if ! grep --fixed-strings --quiet -- "$EXPECTED_TEXT" "$body"; then
+              echo "::error::Expected text was not found at $SITE_URL"
+              exit 1
+            fi
+            echo "PASS expected landing-page text"
+          fi
+
+          while IFS= read -r url; do
+            url="${url%$'\r'}"
+            [[ -z "$url" ]] && continue
+            check_url "$url"
+          done <<< "$ADDITIONAL_URLS"
