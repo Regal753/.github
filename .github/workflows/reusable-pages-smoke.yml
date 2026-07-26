@@ -17,6 +17,16 @@ on:
         required: false
         default: ""
         type: string
+      crawl_same_origin:
+        description: Check same-origin href and src targets from the landing page
+        required: false
+        default: true
+        type: boolean
+      max_links:
+        description: Maximum same-origin targets to check
+        required: false
+        default: 30
+        type: number
 
 permissions: {}
 
@@ -32,6 +42,8 @@ jobs:
           SITE_URL: ${{ inputs.site_url }}
           EXPECTED_TEXT: ${{ inputs.expected_text }}
           ADDITIONAL_URLS: ${{ inputs.additional_urls }}
+          CRAWL_SAME_ORIGIN: ${{ inputs.crawl_same_origin }}
+          MAX_LINKS: ${{ inputs.max_links }}
         run: |
           set -euo pipefail
 
@@ -83,6 +95,44 @@ jobs:
               exit 1
             fi
             echo "PASS expected landing-page text"
+          fi
+
+          if [[ "$CRAWL_SAME_ORIGIN" == "true" ]]; then
+            if ! [[ "$MAX_LINKS" =~ ^[0-9]+$ ]] || (( MAX_LINKS < 1 || MAX_LINKS > 100 )); then
+              echo "::error::max_links must be an integer from 1 through 100"
+              exit 1
+            fi
+
+            links="$(mktemp)"
+            trap 'rm -f "$body" "$links"' EXIT
+            node - "$SITE_URL" "$body" "$MAX_LINKS" <<'NODE' > "$links"
+          const fs = require("node:fs");
+          const [siteUrl, bodyPath, maxLinksText] = process.argv.slice(2);
+          const base = new URL(siteUrl);
+          const html = fs.readFileSync(bodyPath, "utf8");
+          const maxLinks = Number.parseInt(maxLinksText, 10);
+          const urls = new Set();
+
+          for (const match of html.matchAll(/\b(?:href|src)=["']([^"'#]+)["']/gi)) {
+            try {
+              const url = new URL(match[1], base);
+              url.hash = "";
+              if (url.protocol === "https:" && url.origin === base.origin) {
+                urls.add(url.href);
+              }
+            } catch {}
+          }
+
+          process.stdout.write([...urls].slice(0, maxLinks).join("\n"));
+          NODE
+
+            checked=0
+            while IFS= read -r url; do
+              [[ -z "$url" ]] && continue
+              check_url "$url"
+              checked=$((checked + 1))
+            done < "$links"
+            echo "PASS checked $checked same-origin targets"
           fi
 
           while IFS= read -r url; do
